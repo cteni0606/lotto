@@ -159,7 +159,7 @@ window.onerror=function(m,u,l){showErr(m+' (줄:'+l+')');return true;};
 
 var SB_URL='https://gdckvqbolfwtrydeervz.supabase.co';
 var SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkY2t2cWJvbGZ3dHJ5ZGVlcnZ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczOTgzNzIsImV4cCI6MjEwMjk3NDM3Mn0.UDNfuKVhXI-kGQVt3Z1_Rcy7ewW1oGkKLO7_aJwOMR8';
-var APP_VERSION='2.0.18.03';
+var APP_VERSION='2.0.19.00';
 var APP_ENV='qa'; // 배포 파이프라인이 dev/qa로 치환
 var sb=window.supabase.createClient(SB_URL,SB_ANON);
 
@@ -194,7 +194,7 @@ var ZONES=[
 var SETC=["#E8A93A","#E8A93A","#E8A93A","#E8A93A","#E8A93A"];
 var SETL=["A","B","C","D","E"];
 
-var state={session:null,level:0,streak:0,toNext:null,notice:'',mode:'wide',rec:null,recBusy:false,draws:null,latestWin:null,latestWinBusy:false,tab:'rec',authMode:'login',providers:{google:false,kakao:false},admin:null,admBusy:false,admErr:'',recovery:false,mfaOk:false,mfaBusy:false,mfaResume:[],mfaSet:{factors:null,busy:false,enroll:null,vbusy:false,msg:''},pick:[],diag:null,diagBusy:false,semi:null,semiBusy:false,myPicks:null,picksBusy:false,picksErr:false,saveBusy:false,savedKeys:{},game:null,fw:null,mm:null,lb:{},sdk:{bank:null,bankBusy:false,bankErr:false,bank6:null,bank6Busy:false,bank6Err:false,bank9:null,bank9Busy:false,bank9Err:false,st:null,stBusy:false,date:null,cells:null,given:null,solution:{},done:null,sel:null,startMs:{m:0,b:0,c:0},busy:{},conf:{},celeb:{m:{},b:{},c:{}}}};
+var state={session:null,level:0,streak:0,toNext:null,notice:'',mode:'wide',rec:null,recBusy:false,draws:null,latestWin:null,latestWinBusy:false,tab:'rec',authMode:'login',providers:{google:false,kakao:false},admin:null,admBusy:false,admErr:'',recovery:false,mfaOk:false,mfaBusy:false,mfaResume:[],mfaSet:{factors:null,busy:false,enroll:null,vbusy:false,msg:''},pick:[],diag:null,diagBusy:false,semi:null,semiBusy:false,myPicks:null,picksBusy:false,picksErr:false,collectBusy:false,saveBusy:false,savedKeys:{},game:null,fw:null,mm:null,lb:{},sdk:{bank:null,bankBusy:false,bankErr:false,bank6:null,bank6Busy:false,bank6Err:false,bank9:null,bank9Busy:false,bank9Err:false,st:null,stBusy:false,date:null,cells:null,given:null,solution:{},done:null,sel:null,startMs:{m:0,b:0,c:0},busy:{},conf:{},celeb:{m:{},b:{},c:{}}}};
 
 function gz(n){for(var i=0;i<5;i++)if(n>=ZONES[i].lo&&n<=ZONES[i].hi)return ZONES[i];return ZONES[0];}
 function ballHTML(n,size,glow,delay,forceColor){
@@ -1645,7 +1645,26 @@ function renderHist(){
     }
     html+='<div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:9px;margin-bottom:9px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><span class="rj" style="font-size:11px;color:#E8A93A">제 '+d.round+'회</span><span style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:#8A8A93">'+dt+'</span>'+winBtn+'</span></div><div style="display:flex;gap:3px;align-items:center;flex-wrap:wrap">'+balls+'<span style="color:#8A8A93;font-size:11px;margin:0 1px">+</span>'+ballHTML(d.bonus,26,false,0)+'<span style="font-size:10px;color:#6E6E76">보너스</span></div>'+winBox+'</div>';
   }
-  return '<div class="card"><div class="ttl">최근 20회 당첨 번호</div>'+html+'</div>';
+  // 수동 수집 버튼은 마스터에게만 노출 (실제 권한 검사는 서버가 수행)
+  var colBtn=state.level===100?'<button onclick="collectDraws()"'+(state.collectBusy?' disabled':'')+' style="flex-shrink:0;padding:5px 12px;border-radius:999px;border:1px solid rgba(232,169,58,.3);background:rgba(232,169,58,.08);color:#E8A93A;font-size:11px;font-weight:700'+(state.collectBusy?';opacity:.5':'')+'">'+(state.collectBusy?'⏳ 수집 중...':'📥 지금 수집')+'</button>':'';
+  return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><div class="ttl" style="margin-bottom:0">최근 20회 당첨 번호</div>'+colBtn+'</div>'+html+'</div>';
+}
+// 마스터 전용: 예약 시각과 무관하게 최신 회차를 즉시 수집
+function collectDraws(){
+  if(state.level!==100||!state.session||state.collectBusy)return;
+  state.collectBusy=true;
+  if(state.tab==='hist')doTab('hist');
+  fetch(SB_URL+'/functions/v1/admin',{method:'POST',headers:{'Authorization':'Bearer '+state.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'collect_draws'})})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      if(!j||!j.ok){pickToast('⚠ '+((j&&j.error)||'수집에 실패했습니다'));return;}
+      if(j.added.length)pickToast('✅ 제'+j.added.join(', ')+'회 결과를 가져왔어요');
+      else if(j.updated)pickToast('✅ 당첨 통계를 채웠어요 (최신 제'+j.latest+'회)');
+      else pickToast('이미 최신이에요 (제'+j.latest+'회)');
+      state.draws=null;state.latestWin=null;state.myPicks=null;state.picksErr=false; // 다음 렌더에서 새로 조회
+    })
+    .catch(function(e){pickToast('⚠ 서버 연결 실패: '+e.message);})
+    .then(function(){state.collectBusy=false;if(state.tab==='hist')doTab('hist');});
 }
 
 function renderHot(){
