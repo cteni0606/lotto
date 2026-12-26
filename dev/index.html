@@ -159,7 +159,7 @@ window.onerror=function(m,u,l){showErr(m+' (줄:'+l+')');return true;};
 
 var SB_URL='https://gdckvqbolfwtrydeervz.supabase.co';
 var SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkY2t2cWJvbGZ3dHJ5ZGVlcnZ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczOTgzNzIsImV4cCI6MjEwMjk3NDM3Mn0.UDNfuKVhXI-kGQVt3Z1_Rcy7ewW1oGkKLO7_aJwOMR8';
-var APP_VERSION='2.0.18.02';
+var APP_VERSION='2.0.18.03';
 var APP_ENV='dev'; // 배포 파이프라인이 dev/qa로 치환
 var sb=window.supabase.createClient(SB_URL,SB_ANON);
 
@@ -194,7 +194,7 @@ var ZONES=[
 var SETC=["#E8A93A","#E8A93A","#E8A93A","#E8A93A","#E8A93A"];
 var SETL=["A","B","C","D","E"];
 
-var state={session:null,level:0,streak:0,toNext:null,notice:'',mode:'wide',rec:null,recBusy:false,draws:null,latestWin:null,latestWinBusy:false,tab:'rec',authMode:'login',providers:{google:false,kakao:false},admin:null,admBusy:false,admErr:'',recovery:false,mfaOk:false,mfaBusy:false,mfaResume:[],mfaSet:{factors:null,busy:false,enroll:null,vbusy:false,msg:''},pick:[],diag:null,diagBusy:false,semi:null,semiBusy:false,myPicks:null,picksBusy:false,saveBusy:false,savedKeys:{},game:null,fw:null,mm:null,lb:{},sdk:{bank:null,bankBusy:false,bankErr:false,bank6:null,bank6Busy:false,bank6Err:false,bank9:null,bank9Busy:false,bank9Err:false,st:null,stBusy:false,date:null,cells:null,given:null,solution:{},done:null,sel:null,startMs:{m:0,b:0,c:0},busy:{},conf:{},celeb:{m:{},b:{},c:{}}}};
+var state={session:null,level:0,streak:0,toNext:null,notice:'',mode:'wide',rec:null,recBusy:false,draws:null,latestWin:null,latestWinBusy:false,tab:'rec',authMode:'login',providers:{google:false,kakao:false},admin:null,admBusy:false,admErr:'',recovery:false,mfaOk:false,mfaBusy:false,mfaResume:[],mfaSet:{factors:null,busy:false,enroll:null,vbusy:false,msg:''},pick:[],diag:null,diagBusy:false,semi:null,semiBusy:false,myPicks:null,picksBusy:false,picksErr:false,saveBusy:false,savedKeys:{},game:null,fw:null,mm:null,lb:{},sdk:{bank:null,bankBusy:false,bankErr:false,bank6:null,bank6Busy:false,bank6Err:false,bank9:null,bank9Busy:false,bank9Err:false,st:null,stBusy:false,date:null,cells:null,given:null,solution:{},done:null,sel:null,startMs:{m:0,b:0,c:0},busy:{},conf:{},celeb:{m:{},b:{},c:{}}}};
 
 function gz(n){for(var i=0;i<5;i++)if(n>=ZONES[i].lo&&n<=ZONES[i].hi)return ZONES[i];return ZONES[0];}
 function ballHTML(n,size,glow,delay,forceColor){
@@ -271,7 +271,7 @@ function renderRec(){
     html+='<div class="card" style="padding:22px 18px 18px"><div class="hero-row"><div><div class="hero-kicker">LOTTO 6/45</div><div class="hero-title">제 <b>'+calcNextRound()+'회</b><br>오늘의 추천</div></div><div class="hero-visual"><div class="b b1">7</div><div class="b b2">14</div><div class="b b3">24</div><div class="b b4">38</div><div class="b b5">45</div></div></div><button class="cta" onclick="getRec()">🎲 번호 받기</button><div style="font-size:11px;color:#8A8A93;margin-top:10px;text-align:center">번호는 서버에서 생성됩니다 · 레벨이 높을수록 더 많은 분석이 적용됩니다</div></div>';
   }
   html+='<div id="rec-win-fact">'+latestWinCardHTML()+'</div>';
-  html+='<div style="font-size:10px;color:#6E6E76;text-align:center;margin:-2px 0 10px;line-height:1.6">🕘 결과는 매주 토요일 추첨 후 밤 9시 15분경 자동 반영돼요 (드물게 지연 시 다음날 오전 재시도)</div>';
+  html+='<div style="font-size:10px;color:#6E6E76;text-align:center;margin:-2px 0 10px;line-height:1.6">🕘 결과는 매주 토요일 추첨 후 자동 반영돼요 (보통 일요일 새벽~낮)</div>';
   if(state.notice){
     html+='<div class="card" style="border-color:rgba(232,169,58,.35);background:rgba(232,169,58,.06)"><div style="font-size:13px;font-weight:700;color:#E8A93A;text-align:center">'+state.notice+'</div></div>';
   }
@@ -373,7 +373,7 @@ function savePick(btn,round,csv,source,cb){
     .then(function(j){
       state.saveBusy=false;
       var ok=!!(j&&j.ok);
-      if(ok){state.savedKeys[round+':'+csv]=true;state.myPicks=null;btn.outerHTML='<span class="tag" style="color:#4ADE80;background:rgba(74,222,128,.1)">✓ 저장됨</span>';pickToast('✅ 제'+round+'회에 저장 ('+j.count+'/50) — 결과는 내정보 탭에서 자동 확인');}
+      if(ok){state.savedKeys[round+':'+csv]=true;state.myPicks=null;state.picksErr=false;btn.outerHTML='<span class="tag" style="color:#4ADE80;background:rgba(74,222,128,.1)">✓ 저장됨</span>';pickToast('✅ 제'+round+'회에 저장 ('+j.count+'/50) — 결과는 내정보 탭에서 자동 확인');}
       else pickToast('⚠ '+((j&&j.error)||'저장 실패'));
       if(cb){try{cb(ok);}catch(e1){}}
     })
@@ -381,11 +381,17 @@ function savePick(btn,round,csv,source,cb){
 }
 function loadPicks(){
   if(!state.session||state.picksBusy)return;
-  state.picksBusy=true;
+  state.picksBusy=true;state.picksErr=false;
   fetch(SB_URL+'/functions/v1/picks',{headers:{'Authorization':'Bearer '+state.session.access_token}})
     .then(function(r){return r.json();})
-    .then(function(j){state.picksBusy=false;if(j&&j.ok)state.myPicks=j;if(state.tab==='me'||state.tab==='histmatch')doTab(state.tab);})
-    .catch(function(e){state.picksBusy=false;});
+    .then(function(j){state.picksBusy=false;if(j&&j.ok)state.myPicks=j;else state.picksErr=true;})
+    .catch(function(e){state.picksBusy=false;state.picksErr=true;})
+    .then(function(){if(state.tab==='me'||state.tab==='histmatch')doTab(state.tab);});
+}
+// 조회 실패 시 자동 재요청하지 않고(무한 루프 방지) 사용자가 직접 다시 시도
+function retryPicks(){state.picksErr=false;doTab(state.tab);}
+function picksErrHTML(){
+  return '<div class="card" style="text-align:center;color:#8A8A93;padding:20px;font-size:11px;line-height:1.8">⚠ 저장 번호를 불러오지 못했습니다.<br><button onclick="retryPicks()" style="margin-top:8px;padding:8px 18px;border-radius:999px;border:1px solid rgba(232,169,58,.3);background:rgba(232,169,58,.08);color:#E8A93A;font-size:11px;font-weight:700">다시 시도</button></div>';
 }
 function deletePick(id){
   if(!state.session)return;
@@ -1555,6 +1561,7 @@ function needDraws(id){
 function renderHistMatch(){
   if(!state.draws)return needDraws('histmatch');
   if(!state.myPicks){
+    if(state.picksErr)return picksErrHTML();
     if(!state.picksBusy)loadPicks();
     return '<div class="card" style="text-align:center;color:#8A8A93;padding:20px;font-size:11px">💾 저장 번호 불러오는 중...</div>';
   }
@@ -1953,6 +1960,7 @@ function loadAdmin(){
 function renderMyPicks(){
   if(!state.session)return '';
   if(!state.myPicks){
+    if(state.picksErr)return picksErrHTML();
     if(!state.picksBusy)loadPicks();
     return '<div class="card" style="text-align:center;color:#8A8A93;padding:20px;font-size:11px">💾 저장 번호 불러오는 중...</div>';
   }
@@ -2001,7 +2009,7 @@ function renderMyPicks(){
     }
   }
   var qrBtn='<button onclick="openQrScan()" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(232,169,58,.3);background:rgba(232,169,58,.08);color:#E8A93A;font-size:11px'+(qrLevelLocked()?';opacity:.5':'')+'">'+(qrLevelLocked()?'🔒 ':'')+'📷 QR로 번호 넣기</button>';
-  html+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px"><div class="ttl" style="margin-bottom:0">💾 내 저장 번호</div><div style="display:flex;gap:5px;flex-shrink:0">'+qrBtn+'<button onclick="state.myPicks=null;doTab(\'me\')" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:none;color:#8A8A93;font-size:11px">🔄 새로고침</button></div></div>'+statRow+body
+  html+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px"><div class="ttl" style="margin-bottom:0">💾 내 저장 번호</div><div style="display:flex;gap:5px;flex-shrink:0">'+qrBtn+'<button onclick="state.myPicks=null;state.picksErr=false;doTab(\'me\')" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:none;color:#8A8A93;font-size:11px">🔄 새로고침</button></div></div>'+statRow+body
     +'<div style="font-size:11px;color:#6E6E76;line-height:1.7;margin-top:10px">회차당 최대 50개 저장 · 최근 4회차(한 달)까지 보관되며 이전 기록은 누적 통계로 남습니다.<br>추첨 결과 반영 후 자동으로 당첨 대조됩니다.</div></div>';
   return html;
 }
@@ -2134,7 +2142,7 @@ function doOAuth(provider){
       if(res.error&&msg){msg.style.color='#F87171';msg.textContent='소셜 로그인 실패: '+res.error.message;}
     });
 }
-function doLogout(){sb.auth.signOut();state.rec=null;state.admin=null;state.admErr='';state.notice='';state.streak=0;state.toNext=null;state.myPicks=null;state.savedKeys={};state.mfaOk=false;state.mfaSet.factors=null;state.mfaSet.enroll=null;state.mfaSet.msg='';}
+function doLogout(){sb.auth.signOut();state.rec=null;state.admin=null;state.admErr='';state.notice='';state.streak=0;state.toNext=null;state.myPicks=null;state.picksErr=false;state.savedKeys={};state.mfaOk=false;state.mfaSet.factors=null;state.mfaSet.enroll=null;state.mfaSet.msg='';}
 
 function loadProfile(cb){
   if(!state.session){state.level=0;state.streak=0;state.toNext=null;cb();return;}
@@ -2382,7 +2390,7 @@ sb.auth.onAuthStateChange(function(ev,session){
   var identityChanged=(newUid!==_lastUid);
   state.session=session;_lastUid=newUid;
   if(identityChanged){
-    state.rec=null;state.mode='wide';state.admin=null;state.admErr='';state.myPicks=null;state.savedKeys={};state.sdk.st=null;state.lb={};
+    state.rec=null;state.mode='wide';state.admin=null;state.admErr='';state.myPicks=null;state.picksErr=false;state.savedKeys={};state.sdk.st=null;state.lb={};
     state.mfaOk=false;state.mfaSet.factors=null;state.mfaSet.enroll=null;state.mfaSet.msg='';
     var afterAuth=function(){loadProfile(function(){refresh();trackVisit();if(session){doCheckin();loadSdkStatus();}});};
     // MFA 등록 계정은 AAL2 통과 전까지 게이트가 앱 진입을 막는다 (미등록 계정은 즉시 통과)
